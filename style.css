@@ -14,3 +14,8 @@ button { padding: 10px 16px; border-radius: 10px; border: none; cursor: pointer;
 section { background: #2c2c2c; border-radius: 10px; padding: 14px; margin-top: 30px; }
 #graphique svg { width: 100%; display: block; }
 #graphique text { fill: #aaa; font-size: 10px; }
+li { display: block; }
+.ligne { display: flex; gap: 10px; align-items: center; }
+.actions { display: flex; gap: 8px; margin: 8px 0 0 30px; flex-wrap: wrap; }
+.actions button { background: none; color: #aaa; padding: 4px 0; margin-right: 10px; }
+.sous { margin: 10px 0 0 30px; }
