@@ -23,14 +23,10 @@ function serie(h) {
   return total;
 }
 
-// Fabrique une ligne (tâche ou habitude)
-function creerLigne(nom, fait, auClic, auSuppr) {
-  const li = document.createElement("li");
-  if (fait) li.className = "fait";
-
-  const poignee = document.createElement("span");
-  poignee.className = "poignee";
-  poignee.textContent = "⠿";
+// Fabrique une case à cocher + un texte + un bouton ×
+function creerContenu(nom, fait, auClic, auSuppr) {
+  const ligne = document.createElement("div");
+  ligne.className = fait ? "ligne fait" : "ligne";
 
   const coche = document.createElement("input");
   coche.type = "checkbox";
@@ -41,12 +37,71 @@ function creerLigne(nom, fait, auClic, auSuppr) {
   texte.className = "texte";
   texte.textContent = nom;
 
-  const suppr = document.createElement("button");
-  suppr.textContent = "×";
-  suppr.onclick = auSuppr;
+  ligne.append(coche, texte, creerBouton("×", auSuppr));
+  return ligne;
+}
 
-  li.append(poignee, coche, texte, suppr);
+function creerBouton(label, auClic) {
+  const bouton = document.createElement("button");
+  bouton.textContent = label;
+  bouton.onclick = auClic;
+  return bouton;
+}
+
+// Fabrique une ligne déplaçable (tâche ou habitude)
+function creerLigne(nom, fait, auClic, auSuppr) {
+  const li = document.createElement("li");
+  const ligne = creerContenu(nom, fait, auClic, auSuppr);
+  const poignee = document.createElement("span");
+  poignee.className = "poignee";
+  poignee.textContent = "⠿";
+  ligne.prepend(poignee);
+  li.append(ligne);
   return li;
+}
+
+// Une tâche est cochée quand toutes ses sous-tâches le sont
+function majTache(t) {
+  if (t.sous.length === 0) return;
+  t.fait = t.sous.every(s => s.fait);
+  t.faitLe = date(0);
+}
+
+function ajouterSousTaches(li, t) {
+  const actions = document.createElement("div");
+  actions.className = "actions";
+
+  if (t.sous.length) {
+    const faites = t.sous.filter(s => s.fait).length;
+    const pourcentage = Math.round(faites / t.sous.length * 100);
+    const fleche = t.ouvert ? "▾ " : "▸ ";
+    actions.append(creerBouton(
+      fleche + faites + "/" + t.sous.length + " (" + pourcentage + "%)",
+      function () { t.ouvert = !t.ouvert; changer(); }
+    ));
+  }
+
+  actions.append(creerBouton("+ Ajouter une sous-tâche", function () {
+    const nom = prompt("Nom de la sous-tâche :");
+    if (!nom || !nom.trim()) return;
+    t.sous.push({ texte: nom.trim(), fait: false });
+    t.ouvert = true;
+    majTache(t);
+    changer();
+  }));
+  li.append(actions);
+
+  if (!t.ouvert) return;
+  t.sous.forEach(function (s, j) {
+    const ligne = creerContenu(
+      s.texte,
+      s.fait,
+      function () { s.fait = !s.fait; majTache(t); changer(); },
+      function () { t.sous.splice(j, 1); majTache(t); changer(); }
+    );
+    ligne.classList.add("sous");
+    li.append(ligne);
+  });
 }
 
 function changer() {
@@ -66,12 +121,20 @@ function afficher() {
   listeT.innerHTML = "";
 
   taches.forEach(function (t, i) {
-    listeT.append(creerLigne(
+    if (!t.sous) t.sous = [];
+    const li = creerLigne(
       t.texte,
       t.fait,
-      function () { t.fait = !t.fait; t.faitLe = date(0); changer(); },
+      function () {
+        t.fait = !t.fait;
+        t.faitLe = date(0);
+        t.sous.forEach(s => s.fait = t.fait);
+        changer();
+      },
       function () { taches.splice(i, 1); changer(); }
-    ));
+    );
+    ajouterSousTaches(li, t);
+    listeT.append(li);
   });
 
   habitudes.forEach(function (h, i) {
@@ -101,14 +164,12 @@ function afficherGraphique() {
   let somme = 0;
   let nbJours = 0;
 
-  // Lignes de repère : 0, 50 et 100 %
   [0, 50, 100].forEach(function (v) {
     const y = 120 - v;
     dessin += '<line x1="28" x2="310" y1="' + y + '" y2="' + y + '" stroke="#444"/>';
     dessin += '<text x="0" y="' + (y + 3) + '">' + v + '</text>';
   });
 
-  // Un point par jour, du plus ancien à aujourd'hui
   for (let i = 0; i < 7; i++) {
     const jour = date(6 - i);
     const existantes = habitudes.filter(h => h.depuis <= jour);
@@ -133,7 +194,7 @@ function afficherGraphique() {
 function brancherFormulaire(id, ajouter) {
   const form = document.getElementById(id);
   form.onsubmit = function (e) {
-    e.preventDefault();               // empêche la page de se recharger
+    e.preventDefault();
     const champ = form.querySelector("input");
     const valeur = champ.value.trim();
     if (!valeur) return;
@@ -144,7 +205,7 @@ function brancherFormulaire(id, ajouter) {
 }
 
 brancherFormulaire("form-habitude", v => habitudes.push({ nom: v, depuis: date(0), jours: [] }));
-brancherFormulaire("form-tache", v => taches.push({ texte: v, fait: false }));
+brancherFormulaire("form-tache", v => taches.push({ texte: v, fait: false, sous: [] }));
 
 function glisser(id, tableau) {
   new Sortable(document.getElementById(id), {
