@@ -5,29 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#222222">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>Tracker</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icon.svg">
-    <link rel="apple-touch-icon" href="icon.png">
+  <title>1001</title>
+  <link rel="manifest" href="manifest.json?v=4">
+  <link rel="icon" href="icon.png?v=4">
+  <link rel="apple-touch-icon" href="icon.png?v=4">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
+  <div class="logo">100<span>1</span></div>
+  <div id="date"></div>
+  <nav><a href="pomodoro.html">Pomodoro</a></nav>
+
   <header>
     <h1>Tâches</h1>
-    <div id="pourcent">0%</div>
+    <div class="pourcent" id="pourcent">0%</div>
   </header>
   <ul id="liste-taches"></ul>
   <form id="form-tache">
     <input type="text" placeholder="Nouvelle tâche...">
-    <button>+</button>
+    <button class="plus" aria-label="Ajouter">+</button>
   </form>
 
-  <h1>Habitudes</h1>
+  <header>
+    <h1>Habitudes</h1>
+    <div class="pourcent" id="pourcent-habitudes">0%</div>
+  </header>
   <ul id="liste-habitudes"></ul>
   <form id="form-habitude">
     <input type="text" placeholder="Nouvelle habitude...">
-    <button>+</button>
+    <button class="plus" aria-label="Ajouter">+</button>
   </form>
 
   <section>
@@ -39,6 +46,6 @@
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
-  <script src="script.js"></script>
+  <script src="script.js?v=3"></script>
 </body>
 </html>

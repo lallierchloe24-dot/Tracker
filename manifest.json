@@ -1,8 +1,9 @@
 {
-  "name": "Tracker",
-  "short_name": "Tracker",
+  "name": "1001",
+  "short_name": "1001",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#222222",
-  "theme_color": "#222222",  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+  "theme_color": "#222222",
+  "icons": [{ "src": "icon.png?v=4", "sizes": "512x512", "type": "image/png" }]
 }
