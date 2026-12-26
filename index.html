@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#222222">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Tracker</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Tâches</h1>
+    <div id="pourcent">0%</div>
+  </header>
+  <ul id="liste-taches"></ul>
+  <form id="form-tache">
+    <input type="text" placeholder="Nouvelle tâche...">
+    <button>+</button>
+  </form>
+
+  <h1>Habitudes</h1>
+  <ul id="liste-habitudes"></ul>
+  <form id="form-habitude">
+    <input type="text" placeholder="Nouvelle habitude...">
+    <button>+</button>
+  </form>
+
+  <section>
+    <header>
+      <h2>7 derniers jours</h2>
+      <span id="moyenne"></span>
+    </header>
+    <div id="graphique"></div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
