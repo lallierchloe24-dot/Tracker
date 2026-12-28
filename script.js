@@ -171,7 +171,7 @@ function graphique(cle, bilan) {
 }
 
 function afficher() {
-  taches.forEach(t => { if (t.fait && !t.faitLe) t.faitLe = date(0); if (!t.sous) t.sous = []; });
+    taches.forEach(t => { if (t.fait && !t.faitLe) t.faitLe = date(0); if (!t.fait && !t.jour) t.jour = date(0); if (!t.sous) t.sous = []; });
   sauvegarder();
   $("date").textContent = lejour(date(0), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   $("liste-taches").innerHTML = "";
