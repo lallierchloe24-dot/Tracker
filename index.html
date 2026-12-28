@@ -11,42 +11,49 @@
   <link rel="apple-touch-icon" href="icon.png?v=4">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=3">
+  <style>
+    h1 { font-size: 22px; }
+    input[type=checkbox] { border-radius: 8px; }
+    .texte { font-weight: 400; }
+    section { margin-bottom: 30px; }
+    svg { width: 100%; display: block; }
+    svg text { fill: #aaa; font-size: 10px; text-anchor: middle; }
+    details { border: 1px solid rgba(255,255,255,0.22); border-radius: 12px; padding: 14px; margin: 8px 0; }
+    details form { margin: 0; }
+    summary { cursor: pointer; text-transform: capitalize; }
+  </style>
 </head>
 <body>
   <div class="logo">100<span>1</span></div>
   <div id="date"></div>
   <nav><a href="pomodoro.html?v=2">Pomodoro</a></nav>
 
-  <header>
-    <h1>Tâches</h1>
-    <div class="pourcent" id="pourcent">0%</div>
-  </header>
+  <div id="bloc-retards" hidden>
+    <h1>En retard</h1>
+    <ul id="liste-retards"></ul>
+  </div>
+
+  <header><h1>Tâches d’aujourd’hui</h1><div class="pourcent" id="pourcent">0%</div></header>
   <ul id="liste-taches"></ul>
   <form id="form-tache">
     <input type="text" placeholder="Nouvelle tâche...">
     <button class="plus" aria-label="Ajouter">+</button>
   </form>
+  <section><header><h2>7 jours</h2><span id="moy-t"></span></header><div id="graph-t"></div></section>
 
-  <header>
-    <h1>Habitudes</h1>
-    <div class="pourcent" id="pourcent-habitudes">0%</div>
-  </header>
+  <header><h1>Habitudes d’aujourd’hui</h1><div class="pourcent" id="pourcent-habitudes">0%</div></header>
   <ul id="liste-habitudes"></ul>
   <form id="form-habitude">
     <input type="text" placeholder="Nouvelle habitude...">
     <button class="plus" aria-label="Ajouter">+</button>
   </form>
+  <section><header><h2>7 jours</h2><span id="moy-h"></span></header><div id="graph-h"></div></section>
 
-  <section>
-    <header>
-      <h2>7 derniers jours</h2>
-      <span id="moyenne"></span>
-    </header>
-    <div id="graphique"></div>
-  </section>
+  <h1>Planification</h1>
+  <div id="planif"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
-  <script src="script.js?v=3"></script>
-  <script type="module" src="sync.js"></script>
+  <script src="script.js?v=9"></script>
+  <script type="module" src="sync.js?v=3"></script>
 </body>
 </html>
