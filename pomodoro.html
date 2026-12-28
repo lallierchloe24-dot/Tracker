@@ -63,11 +63,10 @@
     <div class="carte">Sessions<b id="sessions"></b>terminées</div>
     <div class="carte">Objectif 2 h<b id="objectif"></b><progress id="barre" max="100"></progress></div>
   </div>
-  <div class="carte"><strong>Le saviez-vous ?</strong><br><br>Bouger pendant la pause aide à repartir du bon pied.</div>
 
 <script>
 const el = id => document.getElementById(id);
-const DUREES = { travail: 25 * 60, pause: 5 * 60 };
+const DUREES = { travail: 50 * 60, pause: 10 * 60 };
 const nouveau = mode => ({ mode: mode, total: DUREES[mode], reste: DUREES[mode], fin: null });
 let etat = JSON.parse(localStorage.getItem("pomodoro2")) || nouveau("travail");
 let jour = JSON.parse(localStorage.getItem("pomodoro-jour")) || {};
