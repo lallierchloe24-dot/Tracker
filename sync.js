@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
 import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
 const app = initializeApp({
@@ -51,10 +51,34 @@ bouton.style.cssText = "display:block;margin:30px auto;font-size:13px;text-decor
 bouton.textContent = "Se connecter pour synchroniser";
 document.body.append(bouton);
 
+const formulaire = document.createElement("form");
+formulaire.style.cssText = "display:none;flex-direction:column;gap:8px;max-width:300px;margin:0 auto 30px";
+formulaire.innerHTML = '<input type="email" placeholder="Adresse e-mail" autocomplete="username" required>' +
+  '<input type="password" placeholder="Mot de passe (6 caractères minimum)" autocomplete="current-password" minlength="6" required>' +
+  '<button>Valider</button>';
+const champs = formulaire.querySelectorAll("input");
+champs.forEach(c => c.style.cssText = "padding:12px;font-size:16px;border-radius:10px;border:1px solid #777;background:#fff;color:#222");
+formulaire.querySelector("button").style.cssText = "padding:12px;border-radius:10px;background:#fff;color:#222;font-weight:700";
+document.body.append(formulaire);
+
 bouton.onclick = () => {
   if (auth.currentUser) signOut(auth);
-  else signInWithPopup(auth, new GoogleAuthProvider())
-    .catch(e => alert("Connexion impossible : " + e.code));
+  else formulaire.style.display = "flex";
+};
+
+// Connecte le compte, ou le crée s'il n'existe pas encore
+formulaire.onsubmit = async e => {
+  e.preventDefault();
+  const email = champs[0].value.trim(), mdp = champs[1].value;
+  try {
+    await signInWithEmailAndPassword(auth, email, mdp);
+  } catch (erreur) {
+    try {
+      await createUserWithEmailAndPassword(auth, email, mdp);
+    } catch (e2) {
+      alert(e2.code === "auth/email-already-in-use" ? "Mot de passe incorrect." : "Connexion impossible : " + e2.code);
+    }
+  }
 };
 
 let arreter = null;
@@ -63,6 +87,7 @@ onAuthStateChanged(auth, user => {
   if (arreter) arreter();
   arreter = null;
   bouton.textContent = user ? "Synchronisé (" + user.email + ") · Se déconnecter" : "Se connecter pour synchroniser";
+  if (user) formulaire.style.display = "none";
   if (!user) return;
 
   const fiche = doc(db, "users", user.uid);
