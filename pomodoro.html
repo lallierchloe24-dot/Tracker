@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#222222">
+<title>Pomodoro</title>
+<link rel="manifest" href="manifest.json?v=4">
+<link rel="icon" href="icon.png?v=4">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  html { background: #19191b; }
+  body { background: linear-gradient(160deg, #303033, #19191b); min-height: 100vh; color: #eee; font-family: 'Montserrat', sans-serif; max-width: 600px; margin: auto; padding: 20px; text-align: center; }
+  .logo { font-size: 34px; font-weight: 700; color: #fff; }
+  .logo span { display: inline-block; transform: scaleX(-1); }
+  nav { margin: 12px 0 20px; padding-bottom: 14px; border-bottom: 1px solid #555; }
+  nav a { color: #fff; font-weight: 700; font-size: 14px; text-decoration: none; }
+  .cadran { position: relative; width: min(100%, 320px); margin: 20px auto; }
+  svg { display: block; width: 100%; transform: rotate(-90deg); }
+  circle { fill: none; stroke-linecap: round; }
+  .fond { stroke: rgba(255,255,255,0.1); }
+  .centre { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; }
+  .petit { color: #bbb; font-size: 13px; }
+  #temps { font-size: 62px; font-variant-numeric: tabular-nums; margin: 6px 0; }
+  button { font-family: inherit; font-weight: 700; font-size: 15px; color: #fff; background: rgba(255,255,255,0.1); border: none; border-radius: 30px; padding: 13px 16px; cursor: pointer; }
+  .boutons { display: flex; gap: 8px; justify-content: center; }
+  #demarrer { background: #fff; color: #222; flex: 1; max-width: 220px; }
+  #changer { background: none; color: #bbb; margin: 8px 0; }
+  .cartes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+  .carte { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.22); border-radius: 12px; padding: 12px; text-align: left; font-size: 12px; }
+  .carte b { display: block; font-size: 20px; margin: 8px 0 4px; color: #fff; }
+  progress { width: 100%; height: 5px; accent-color: #fff; }
+</style>
+</head>
+<body>
+  <div class="logo">100<span>1</span></div>
+  <nav><a href="./">← Retour</a></nav>
+
+  <div class="cadran">
+    <svg viewBox="0 0 300 300" aria-hidden="true">
+      <circle class="fond" cx="150" cy="150" r="142" stroke-width="5"/>
+      <circle id="anneau-jour" cx="150" cy="150" r="142" stroke="#999" stroke-width="5" pathLength="100"/>
+      <circle class="fond" cx="150" cy="150" r="126" stroke-width="14"/>
+      <circle id="anneau" cx="150" cy="150" r="126" stroke="#fff" stroke-width="14" pathLength="100"/>
+    </svg>
+    <div class="centre">
+      <div class="petit" id="mode"></div>
+      <div id="temps" role="timer"></div>
+      <div class="petit" id="fin"></div>
+    </div>
+  </div>
+
+  <div class="boutons">
+    <button id="demarrer"></button>
+    <button id="moins" aria-label="Enlever 5 minutes">−5</button>
+    <button id="plus" aria-label="Ajouter 5 minutes">+5</button>
+    <button id="stop" aria-label="Arrêter">■</button>
+  </div>
+  <button id="changer"></button>
+
+  <div class="cartes">
+    <div class="carte">Aujourd’hui<b id="total"></b>de concentration</div>
+    <div class="carte">Sessions<b id="sessions"></b>terminées</div>
+    <div class="carte">Objectif 2 h<b id="objectif"></b><progress id="barre" max="100"></progress></div>
+  </div>
+  <div class="carte"><strong>Le saviez-vous ?</strong><br><br>Bouger pendant la pause aide à repartir du bon pied.</div>
+
+<script>
+const el = id => document.getElementById(id);
+const DUREES = { travail: 25 * 60, pause: 5 * 60 };
+const nouveau = mode => ({ mode: mode, total: DUREES[mode], reste: DUREES[mode], fin: null });
+let etat = JSON.parse(localStorage.getItem("pomodoro2")) || nouveau("travail");
+let jour = JSON.parse(localStorage.getItem("pomodoro-jour")) || {};
+let audio;
+
+const restant = () => etat.fin ? Math.max(0, Math.ceil((etat.fin - Date.now()) / 1000)) : etat.reste;
+const ecoule = () => etat.mode === "travail" ? etat.total - restant() : 0;
+
+function verifierJour() {
+  const aujourdhui = new Date().toDateString();
+  if (jour.date !== aujourdhui) jour = { date: aujourdhui, secondes: 0, sessions: 0 };
+}
+
+// Termine la séance en cours et compte le temps de concentration
+function terminer(mode) {
+  verifierJour();
+  jour.secondes += ecoule();
+  etat = nouveau(mode);
+  afficher();
+}
+
+function afficher() {
+  verifierJour();
+  const s = restant();
+  const texte = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  const travail = etat.mode === "travail";
+  const fait = jour.secondes + ecoule();
+  const minutes = Math.floor(fait / 60);
+  const pourcent = Math.min(100, Math.floor(fait / 7200 * 100));
+
+  el("temps").textContent = texte;
+  el("mode").textContent = travail ? "Concentration" : "Pause";
+  el("fin").textContent = etat.fin ? "Fin à " + new Date(etat.fin).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "Prêt";
+  el("demarrer").textContent = etat.fin ? "Mettre en pause" : s < etat.total ? "Reprendre" : "Démarrer";
+  el("changer").textContent = travail ? "Faire une pause" : "Revenir au travail";
+  el("total").textContent = Math.floor(minutes / 60) + " h " + String(minutes % 60).padStart(2, "0");
+  el("sessions").textContent = jour.sessions;
+  el("objectif").textContent = pourcent + " %";
+  el("barre").value = pourcent;
+  el("anneau").style.strokeDasharray = (etat.total - s) / etat.total * 100 + " 100";
+  el("anneau-jour").style.strokeDasharray = pourcent + " 100";
+  el("anneau-jour").style.display = pourcent ? "" : "none";
+  document.title = etat.fin ? texte + " · Pomodoro" : "Pomodoro";
+
+  localStorage.setItem("pomodoro2", JSON.stringify(etat));
+  localStorage.setItem("pomodoro-jour", JSON.stringify(jour));
+}
+
+function sonner() {
+  if (!audio) return;
+  const o = audio.createOscillator();
+  o.frequency.value = 880;
+  o.connect(audio.destination);
+  o.start();
+  o.stop(audio.currentTime + 0.6);
+}
+
+function ajuster(secondes) {
+  if (restant() + secondes <= 0) return;
+  etat.total += secondes;
+  if (etat.fin) etat.fin += secondes * 1000;
+  else etat.reste += secondes;
+  afficher();
+}
+
+el("demarrer").onclick = function () {
+  audio = audio || new AudioContext();
+  if (etat.fin) { etat.reste = restant(); etat.fin = null; }
+  else etat.fin = Date.now() + etat.reste * 1000;
+  afficher();
+};
+el("moins").onclick = () => ajuster(-300);
+el("plus").onclick = () => ajuster(300);
+el("stop").onclick = () => terminer(etat.mode);
+el("changer").onclick = () => terminer(etat.mode === "travail" ? "pause" : "travail");
+
+function tic() {
+  if (etat.fin && restant() === 0) {
+    sonner();
+    verifierJour();
+    if (etat.mode === "travail") jour.sessions++;
+    terminer(etat.mode === "travail" ? "pause" : "travail");
+  } else afficher();
+}
+setInterval(tic, 500);
+tic();
+</script>
+</body>
+</html>
