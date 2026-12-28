@@ -38,7 +38,7 @@ function fusion(base, ici, ailleurs) {
     else pomodoro = { date: p.date, secondes: Math.max(p.secondes, q.secondes), sessions: Math.max(p.sessions, q.sessions) };
   }
   return {
-    taches: fusionListe(base.taches, ici.taches, ailleurs.taches, t => t.texte, choisir),
+    taches: fusionListe(base.taches, ici.taches, ailleurs.taches, t => t.texte + "|" + (t.jour || ""), choisir),
     habitudes: fusionListe(base.habitudes, ici.habitudes, ailleurs.habitudes, h => h.nom,
       (b, i, a) => ({ nom: i.nom, depuis: i.depuis < a.depuis ? i.depuis : a.depuis,
         jours: fusionListe(b && b.jours, i.jours, a.jours, j => j, (x, y) => y) })),
