@@ -231,3 +231,37 @@ glisser("liste-habitudes", () => habitudes);
 glisser("liste-taches", () => taches);
 
 afficher();
+// Graphique des tâches sur 7 jours
+(function () {
+  if (document.getElementById("graph-t")) return; // déjà présent
+
+  const bloc = document.createElement("section");
+  bloc.style.marginBottom = "30px";
+  document.getElementById("form-tache").after(bloc);
+
+  function dessiner() {
+    const stats = JSON.parse(localStorage.getItem("stats-taches")) || {};
+    if (document.getElementById("liste-taches").children.length) {
+      stats[date(0)] = parseInt(document.getElementById("pourcent").textContent);
+    } else delete stats[date(0)];
+    localStorage.setItem("stats-taches", JSON.stringify(stats));
+
+    let barres = "", somme = 0, nb = 0;
+    for (let i = 0; i < 7; i++) {
+      const j = date(6 - i);
+      const p = stats[j] || 0;
+      if (j in stats) { somme += p; nb++; }
+      const x = 10 + i * 44;
+      barres += '<rect x="' + x + '" y="' + (115 - p) + '" width="30" height="' + p + '" rx="4" fill="#eee"/>' +
+        '<g fill="#aaa" font-size="10" text-anchor="middle">' +
+        '<text x="' + (x + 15) + '" y="' + (110 - p) + '">' + p + '%</text>' +
+        '<text x="' + (x + 15) + '" y="130">' + j.slice(8) + '/' + j.slice(5, 7) + '</text></g>';
+    }
+    bloc.innerHTML = '<header><h2>Tâches : 7 jours</h2><span>Moyenne : ' +
+      (nb ? Math.round(somme / nb) : 0) + '%</span></header>' +
+      '<svg viewBox="0 0 320 135" style="width:100%">' + barres + '</svg>';
+  }
+
+  new MutationObserver(dessiner).observe(document.getElementById("pourcent"), { childList: true });
+  dessiner();
+})();
