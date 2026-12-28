@@ -251,3 +251,48 @@ let jourAffiche = date(0);
 document.addEventListener("visibilitychange", () => {
   if (date(0) !== jourAffiche) { jourAffiche = date(0); afficher(); }
 });
+// Historique : cocher les habitudes des 7 derniers jours
+const historique = document.createElement("div");
+historique.innerHTML = "<h1>Historique</h1><div></div>";
+$("planif").after(historique);
+
+function afficherHistorique() {
+  const zone = historique.lastChild;
+  const ouverts = [...zone.querySelectorAll("details[open]")].map(d => d.dataset.j);
+  zone.innerHTML = "";
+
+  for (let i = 1; i <= 7; i++) {
+    const j = date(i);
+    const faites = habitudes.filter(h => h.jours.includes(j)).length;
+    const bloc = document.createElement("details");
+    bloc.dataset.j = j;
+    bloc.open = ouverts.includes(j);
+    bloc.innerHTML = "<summary></summary><ul></ul>";
+    bloc.firstChild.textContent = lejour(j, { weekday: "long", day: "numeric", month: "long" }) +
+      " (" + faites + "/" + habitudes.length + ")";
+
+    habitudes.forEach(h => {
+      const fait = h.jours.includes(j);
+      const li = document.createElement("li");
+      const ligne = creerContenu(h.nom, fait, () => {
+        if (fait) h.jours = h.jours.filter(x => x !== j);
+        else {
+          h.jours.push(j);
+          if (j < h.depuis) h.depuis = j;
+        }
+        changer();
+      });
+      ligne.lastChild.remove(); // pas de bouton × ici
+      li.append(ligne);
+      bloc.lastChild.append(li);
+    });
+    zone.append(bloc);
+  }
+}
+
+const afficherAvant = afficher;
+afficher = function () {
+  afficherAvant();
+  afficherHistorique();
+};
+afficherHistorique();
