@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#222222">
+  <title>Planification</title>
+  <link rel="manifest" href="manifest.json?v=4">
+  <link rel="icon" href="icon.png?v=4">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=3">
+  <style>
+    h1 { font-size: 22px; }
+    input[type=checkbox] { border-radius: 8px; }
+    .texte { font-weight: 400; }
+    details { border: 1px solid rgba(255,255,255,0.22); border-radius: 12px; padding: 14px; margin: 8px 0; }
+    details form { margin: 0; }
+    summary { cursor: pointer; text-transform: capitalize; }
+  </style>
+</head>
+<body>
+  <div class="logo">100<span>1</span></div>
+  <nav><a href="./">← Retour</a></nav>
+  <h1>Planification</h1>
+  <div id="planif"></div>
+
+<script>
+const zone = document.getElementById("planif");
+const lire = () => JSON.parse(localStorage.getItem("taches")) || [];
+const sauver = taches => { localStorage.setItem("taches", JSON.stringify(taches)); afficher(); };
+
+function afficher() {
+  const taches = lire();
+  const ouverts = [...zone.querySelectorAll("details[open]")].map(d => d.dataset.j);
+  zone.innerHTML = "";
+
+  for (let i = 1; i <= 7; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    const j = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const prevues = taches.filter(t => t.jour === j);
+
+    const bloc = document.createElement("details");
+    bloc.dataset.j = j;
+    bloc.open = ouverts.includes(j);
+    bloc.innerHTML = '<summary></summary><ul></ul><form><input type="text" placeholder="Ajouter une tâche..."><button class="plus">+</button></form>';
+    bloc.querySelector("summary").textContent =
+      d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) + " (" + prevues.length + ")";
+
+    prevues.forEach(t => {
+      const li = document.createElement("li");
+      li.innerHTML = '<div class="ligne"><span class="texte"></span><button class="croix">×</button></div>';
+      li.querySelector(".texte").textContent = t.texte;
+      li.querySelector("button").onclick = () => {
+        taches.splice(taches.indexOf(t), 1);
+        sauver(taches);
+      };
+      bloc.querySelector("ul").append(li);
+    });
+
+    bloc.querySelector("form").onsubmit = e => {
+      e.preventDefault();
+      const nom = e.target.querySelector("input").value.trim();
+      if (!nom) return;
+      taches.push({ texte: nom, fait: false, sous: [], jour: j });
+      sauver(taches);
+    };
+    zone.append(bloc);
+  }
+}
+
+afficher();
+</script>
+<script type="module" src="sync.js?v=3"></script>
+</body>
+</html>
