@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#222222">
+  <title>Historique</title>
+  <link rel="manifest" href="manifest.json?v=4">
+  <link rel="icon" href="icon.png?v=4">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=3">
+  <style>
+    h1 { font-size: 22px; }
+    input[type=checkbox] { border-radius: 8px; }
+    .texte { font-weight: 400; }
+    details { border: 1px solid rgba(255,255,255,0.22); border-radius: 12px; padding: 14px; margin: 8px 0; }
+    summary { cursor: pointer; text-transform: capitalize; }
+    #plus { display: block; margin: 20px auto; padding: 12px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.22); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="logo">100<span>1</span></div>
+  <nav><a href="./">← Retour</a></nav>
+  <h1>Historique</h1>
+  <div id="zone"></div>
+  <button id="plus">Charger +</button>
+
+<script>
+const zone = document.getElementById("zone");
+let nbJours = 7;
+
+function afficher() {
+  const habitudes = JSON.parse(localStorage.getItem("habitudes")) || [];
+  const ouverts = [...zone.querySelectorAll("details[open]")].map(d => d.dataset.j);
+  zone.innerHTML = "";
+
+    for (let i = 2; i <= nbJours + 1; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const j = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const faites = habitudes.filter(h => h.jours.includes(j)).length;
+
+    const bloc = document.createElement("details");
+    bloc.dataset.j = j;
+    bloc.open = ouverts.includes(j);
+    bloc.innerHTML = "<summary></summary><ul></ul>";
+    bloc.firstChild.textContent =
+      d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) +
+      " (" + faites + "/" + habitudes.length + ")";
+
+    habitudes.forEach(h => {
+      const li = document.createElement("li");
+      li.innerHTML = '<label class="ligne"><input type="checkbox"><span class="texte"></span></label>';
+      const coche = li.querySelector("input");
+      coche.checked = h.jours.includes(j);
+      li.querySelector(".texte").textContent = h.nom;
+      coche.onchange = () => {
+        h.jours = h.jours.filter(x => x !== j);
+        if (coche.checked) {
+          h.jours.push(j);
+          if (j < h.depuis) h.depuis = j;
+        }
+        localStorage.setItem("habitudes", JSON.stringify(habitudes));
+        afficher();
+      };
+      bloc.lastChild.append(li);
+    });
+    zone.append(bloc);
+  }
+}
+
+document.getElementById("plus").onclick = () => { nbJours += 7; afficher(); };
+afficher();
+</script>
+<script type="module" src="sync.js?v=3"></script>
+</body>
+</html>
