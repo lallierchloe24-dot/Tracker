@@ -296,3 +296,68 @@ afficher = function () {
   afficherHistorique();
 };
 afficherHistorique();
+// Modifier une tâche et tâches récurrentes
+(function () {
+  const afficherPrecedent = afficher;
+
+  function ajouterJours(j, n) {
+    const d = new Date(j + "T12:00");
+    d.setDate(d.getDate() + n);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  // Crée la prochaine fois d'une tâche récurrente faite ou passée
+  function creerSuites() {
+    const aujourdhui = date(0);
+    taches.slice().forEach(t => {
+      const jour = t.jour || aujourdhui;
+      if (!t.repete || t.suite || !(t.fait || jour < aujourdhui)) return;
+      let prochain = ajouterJours(jour, t.repete);
+      while (prochain < aujourdhui || (t.fait && prochain === aujourdhui)) {
+        prochain = ajouterJours(prochain, t.repete);
+      }
+      t.suite = true;
+      if (!taches.some(x => x.texte === t.texte && x.jour === prochain)) {
+        taches.push({
+          texte: t.texte, fait: false, jour: prochain, repete: t.repete,
+          sous: (t.sous || []).map(s => ({ texte: s.texte, fait: false }))
+        });
+      }
+    });
+    sauvegarder();
+  }
+
+  afficher = function () {
+    creerSuites();
+    afficherPrecedent();
+
+    const lignes = $("liste-taches").children;
+    tachesDuJour().forEach((t, i) => {
+      const ligne = lignes[i].querySelector(".ligne");
+
+      const modifier = creerBouton("✎", "ajout-sous", () => {
+        const nom = prompt("Modifier la tâche :", t.texte);
+        if (!nom || !nom.trim()) return;
+        t.texte = nom.trim();
+        changer();
+      });
+      modifier.title = "Modifier";
+
+      const repeter = creerBouton(t.repete ? "↻ " + t.repete + " j" : "↻", "ajout-sous", () => {
+        const reponse = prompt("Répéter tous les combien de jours ?\n1 = chaque jour, 7 = chaque semaine, 0 = jamais", t.repete || 7);
+        if (reponse === null) return;
+        const n = parseInt(reponse, 10);
+        if (!(n >= 0)) return;
+        t.repete = n;
+        t.suite = false;
+        changer();
+      });
+      repeter.title = "Répéter";
+
+      ligne.insertBefore(modifier, ligne.lastChild);
+      ligne.insertBefore(repeter, ligne.lastChild);
+    });
+  };
+
+  afficher();
+})();
