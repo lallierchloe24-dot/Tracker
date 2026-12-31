@@ -306,56 +306,104 @@ afficherHistorique();
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
-  // Crée la prochaine fois d'une tâche récurrente faite ou passée
+  // Modifier une tâche et tâches récurrentes
+(function () {
+  const afficherPrecedent = afficher;
+  const panneau = document.createElement("dialog");
+  panneau.style.cssText = "width:100%;max-width:600px;margin:auto auto 0;box-sizing:border-box;background:#2a2a2d;color:#eee;border:1px solid #888;border-radius:16px 16px 0 0;padding:18px";
+  document.body.append(panneau);
+  const style = "display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:13px;font-size:16px;border-radius:10px;border:1px solid #666;background:none;color:#fff";
+
+  function ajouterJours(j, n) {
+    const d = new Date(j + "T12:00");
+    d.setDate(d.getDate() + n);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
   function creerSuites() {
     const aujourdhui = date(0);
     taches.slice().forEach(t => {
       const jour = t.jour || aujourdhui;
       if (!t.repete || t.suite || !(t.fait || jour < aujourdhui)) return;
       let prochain = ajouterJours(jour, t.repete);
-      while (prochain < aujourdhui || (t.fait && prochain === aujourdhui)) {
-        prochain = ajouterJours(prochain, t.repete);
-      }
+      while (prochain < aujourdhui || (t.fait && prochain === aujourdhui)) prochain = ajouterJours(prochain, t.repete);
       t.suite = true;
       if (!taches.some(x => x.texte === t.texte && x.jour === prochain)) {
-        taches.push({
-          texte: t.texte, fait: false, jour: prochain, repete: t.repete,
-          sous: (t.sous || []).map(s => ({ texte: s.texte, fait: false }))
-        });
+        taches.push({ texte: t.texte, fait: false, jour: prochain, repete: t.repete,
+          sous: (t.sous || []).map(s => ({ texte: s.texte, fait: false })) });
       }
     });
     sauvegarder();
   }
 
+  function ouvrirMenu(t) {
+    let repete = t.repete || 0;
+    panneau.innerHTML = "Nom de la tâche<input><p>Répéter</p><div style='display:flex;gap:6px'></div>";
+    const champ = panneau.querySelector("input");
+    champ.value = t.texte;
+    champ.style.cssText = style;
+
+    const choix = [[0, "Jamais"], [1, "Chaque jour"], [7, "Chaque semaine"]];
+    if (![0, 1, 7].includes(repete)) choix.push([repete, "Tous les " + repete + " j"]);
+    const boutons = choix.map(([n, nom]) => {
+      const b = creerBouton(nom, "", () => { repete = n; colorer(); });
+      b.style.cssText = style + ";flex:1;font-size:13px;padding:11px 4px";
+      panneau.querySelector("div").append(b);
+      return [n, b];
+    });
+    function colorer() {
+      boutons.forEach(([n, b]) => {
+        b.style.background = n === repete ? "#fff" : "none";
+        b.style.color = n === repete ? "#222" : "#fff";
+      });
+    }
+    colorer();
+
+    function action(nom, faire) {
+      const b = creerBouton(nom, "", faire);
+      b.style.cssText = style;
+      panneau.append(b);
+      return b;
+    }
+    action("+ Ajouter une sous-tâche", () => {
+      const nom = prompt("Nom de la sous-tâche :");
+      if (!nom || !nom.trim()) return;
+      t.sous.push({ texte: nom.trim(), fait: false });
+      t.ouvert = true;
+      majTache(t);
+      panneau.close();
+      changer();
+    });
+    action("Supprimer la tâche", () => {
+      if (!confirm("Supprimer cette tâche ?")) return;
+      panneau.close();
+      supprimer(t);
+    });
+    const ok = action("Enregistrer", () => {
+      t.texte = champ.value.trim() || t.texte;
+      if (repete !== (t.repete || 0)) { t.repete = repete; t.suite = false; }
+      panneau.close();
+      changer();
+    });
+    ok.style.background = "#fff";
+    ok.style.color = "#222";
+    action("Annuler", () => panneau.close());
+    panneau.showModal();
+  }
+
   afficher = function () {
     creerSuites();
     afficherPrecedent();
-
     const lignes = $("liste-taches").children;
     tachesDuJour().forEach((t, i) => {
       const ligne = lignes[i].querySelector(".ligne");
-
-      const modifier = creerBouton("✎", "ajout-sous", () => {
-        const nom = prompt("Modifier la tâche :", t.texte);
-        if (!nom || !nom.trim()) return;
-        t.texte = nom.trim();
-        changer();
-      });
-      modifier.title = "Modifier";
-
-      const repeter = creerBouton(t.repete ? "↻ " + t.repete + " j" : "↻", "ajout-sous", () => {
-        const reponse = prompt("Répéter tous les combien de jours ?\n1 = chaque jour, 7 = chaque semaine, 0 = jamais", t.repete || 7);
-        if (reponse === null) return;
-        const n = parseInt(reponse, 10);
-        if (!(n >= 0)) return;
-        t.repete = n;
-        t.suite = false;
-        changer();
-      });
-      repeter.title = "Répéter";
-
-      ligne.insertBefore(modifier, ligne.lastChild);
-      ligne.insertBefore(repeter, ligne.lastChild);
+      ligne.querySelector(".ajout-sous").remove();
+      ligne.lastChild.remove();
+      if (t.repete) ligne.querySelector(".texte").textContent += " ↻";
+      const menu = creerBouton("⋮", "croix", () => ouvrirMenu(t));
+      menu.style.padding = "4px 14px";
+      menu.setAttribute("aria-label", "Options");
+      ligne.append(menu);
     });
   };
 
