@@ -47,14 +47,27 @@ function afficher() {
     bloc.querySelector("summary").textContent =
       d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) + " (" + prevues.length + ")";
 
-    prevues.forEach(t => {
+        prevues.forEach(t => {
       const li = document.createElement("li");
-      li.innerHTML = '<div class="ligne"><span class="texte"></span><button class="croix">×</button></div>';
+      li.innerHTML = '<div class="ligne"><span class="texte"></span><button>+ sous-tâche</button><button class="croix">×</button></div>';
       li.querySelector(".texte").textContent = t.texte;
-      li.querySelector("button").onclick = () => {
-        taches.splice(taches.indexOf(t), 1);
+      const [ajout, croix] = li.querySelectorAll("button");
+      ajout.onclick = () => {
+        const nom = prompt("Nom de la sous-tâche :");
+        if (!nom || !nom.trim()) return;
+        (t.sous = t.sous || []).push({ texte: nom.trim(), fait: false });
         sauver(taches);
       };
+      croix.onclick = () => { taches.splice(taches.indexOf(t), 1); sauver(taches); };
+
+      (t.sous || []).forEach((s, n) => {
+        const ligne = document.createElement("div");
+        ligne.className = "ligne sous";
+        ligne.innerHTML = '<span class="texte"></span><button class="croix">×</button>';
+        ligne.firstChild.textContent = s.texte;
+        ligne.lastChild.onclick = () => { t.sous.splice(n, 1); sauver(taches); };
+        li.append(ligne);
+      });
       bloc.querySelector("ul").append(li);
     });
 
