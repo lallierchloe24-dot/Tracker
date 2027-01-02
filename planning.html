@@ -3,9 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#222222">
   <title>Planification</title>
-  <link rel="manifest" href="manifest.json?v=4">
   <link rel="icon" href="icon.png?v=4">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=3">
@@ -24,6 +22,7 @@
   <h1>Planification</h1>
   <div id="planif"></div>
 
+<script src="menu.js?v=1"></script>
 <script>
 const zone = document.getElementById("planif");
 const lire = () => JSON.parse(localStorage.getItem("taches")) || [];
@@ -37,29 +36,35 @@ function afficher() {
   for (let i = 1; i <= 7; i++) {
     const d = new Date();
     d.setDate(d.getDate() + i);
-    const j = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const j = jourTexte(d);
     const prevues = taches.filter(t => t.jour === j);
+    // Répétitions à venir, affichées en gris
+    const futures = taches.filter(t => {
+      const r = regleDe(t);
+      if (!r || t.suite || !t.jour || t.jour >= j) return false;
+      let x = t.jour;
+      while (x < j) x = suivante(x, r);
+      return x === j && !prevues.some(p => p.texte === t.texte);
+    });
 
     const bloc = document.createElement("details");
     bloc.dataset.j = j;
     bloc.open = ouverts.includes(j);
     bloc.innerHTML = '<summary></summary><ul></ul><form><input type="text" placeholder="Ajouter une tâche..."><button class="plus">+</button></form>';
     bloc.querySelector("summary").textContent =
-      d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) + " (" + prevues.length + ")";
+      d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) + " (" + (prevues.length + futures.length) + ")";
 
-        prevues.forEach(t => {
+    prevues.forEach(t => {
       const li = document.createElement("li");
-      li.innerHTML = '<div class="ligne"><span class="texte"></span><button>+ sous-tâche</button><button class="croix">×</button></div>';
-      li.querySelector(".texte").textContent = t.texte;
-      const [ajout, croix] = li.querySelectorAll("button");
-      ajout.onclick = () => {
-        const nom = prompt("Nom de la sous-tâche :");
-        if (!nom || !nom.trim()) return;
-        (t.sous = t.sous || []).push({ texte: nom.trim(), fait: false });
-        sauver(taches);
-      };
-      croix.onclick = () => { taches.splice(taches.indexOf(t), 1); sauver(taches); };
-
+      li.innerHTML = '<div class="ligne"><input type="checkbox"><span class="texte"></span><button class="croix">⋮</button></div>';
+      const coche = li.querySelector("input");
+      coche.checked = t.fait;
+      if (t.fait) li.firstChild.classList.add("fait");
+      coche.onchange = () => { t.fait = coche.checked; t.faitLe = j; sauver(taches); };
+      li.querySelector(".texte").textContent = t.texte + (regleDe(t) ? " ↻" : "");
+      li.querySelector("button").onclick = () => ouvrirMenu(t,
+        () => sauver(taches),
+        () => { taches.splice(taches.indexOf(t), 1); sauver(taches); });
       (t.sous || []).forEach((s, n) => {
         const ligne = document.createElement("div");
         ligne.className = "ligne sous";
@@ -68,6 +73,13 @@ function afficher() {
         ligne.lastChild.onclick = () => { t.sous.splice(n, 1); sauver(taches); };
         li.append(ligne);
       });
+      bloc.querySelector("ul").append(li);
+    });
+
+    futures.forEach(t => {
+      const li = document.createElement("li");
+      li.style.opacity = "0.5";
+      li.textContent = t.texte + " ↻";
       bloc.querySelector("ul").append(li);
     });
 
@@ -81,7 +93,6 @@ function afficher() {
     zone.append(bloc);
   }
 }
-
 afficher();
 </script>
 <script type="module" src="sync.js?v=3"></script>
