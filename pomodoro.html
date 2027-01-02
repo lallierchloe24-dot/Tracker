@@ -117,13 +117,28 @@ function afficher() {
 
 function sonner() {
   if (!audio) return;
-  const o = audio.createOscillator();
-  o.frequency.value = 880;
-  o.connect(audio.destination);
-  o.start();
-  o.stop(audio.currentTime + 0.6);
+  audio.resume();
+  [0, 1.2, 2.4].forEach(debut => {
+    [660, 880, 1100].forEach((note, i) => {
+      const t = audio.currentTime + debut + i * 0.25;
+      const o = audio.createOscillator();
+      const volume = audio.createGain();
+      o.frequency.value = note;
+      volume.gain.setValueAtTime(0.4, t);
+      volume.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      o.connect(volume);
+      volume.connect(audio.destination);
+      o.start(t);
+      o.stop(t + 0.3);
+    });
+  });
 }
 
+// Prépare le son dès que tu touches la page
+document.addEventListener("click", () => {
+  audio = audio || new AudioContext();
+  audio.resume();
+});
 function ajuster(secondes) {
   if (restant() + secondes <= 0) return;
   etat.total += secondes;
